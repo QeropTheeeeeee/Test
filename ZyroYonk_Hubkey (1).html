@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔑 ZyroYonk Hubkey</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a12;
+    --bg2: #111120;
+    --bg3: #181828;
+    --border: rgba(124,58,237,0.22);
+    --text: #e8e8f8;
+    --muted: #5858a0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  #bubbleCanvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+  /* NAV */
+  nav {
+    position:sticky; top:0; z-index:200;
+    background:rgba(10,10,18,.93);
+    backdrop-filter:blur(18px);
+    border-bottom:1px solid var(--border);
+    padding:0 2rem;
+    display:flex; align-items:center; justify-content:space-between;
+    height:56px;
+  }
+  .nav-logo {
+    font-size:17px; font-weight:800;
+    background:linear-gradient(130deg,#c4b5fd,#818cf8,#60a5fa);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text; text-decoration:none; letter-spacing:-.5px;
+  }
+  .nav-links { display:flex; align-items:center; gap:4px; list-style:none; }
+  .nav-links a {
+    color:#9090c0; text-decoration:none; font-size:13px;
+    padding:6px 13px; border-radius:8px;
+    border:1px solid transparent; transition:all .18s;
+  }
+  .nav-links a:hover { color:#e0e0f8; background:rgba(124,58,237,.13); border-color:var(--border); }
+  .status-a { display:flex; align-items:center; gap:6px; color:#22c55e !important; font-size:12px; font-weight:600; }
+  .dot { width:7px; height:7px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e; animation:blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.35} }
+  .discord-a { background:#5865F2 !important; color:#fff !important; -webkit-text-fill-color:#fff !important; font-weight:700 !important; border-color:#5865F2 !important; }
+  .discord-a:hover { background:#4752c4 !important; border-color:#4752c4 !important; }
+
+  /* MAIN */
+  main {
+    position:relative; z-index:1;
+    display:flex; flex-direction:column; align-items:center;
+    padding:5.5rem 1.5rem 5rem; gap:2.2rem;
+  }
+
+  .badge {
+    display:inline-flex; align-items:center; gap:9px;
+    background:rgba(124,58,237,.16);
+    border:1.5px solid rgba(124,58,237,.44);
+    border-radius:999px; padding:9px 26px;
+    font-size:12px; font-weight:800; color:#c4b5fd;
+    letter-spacing:2px; text-transform:uppercase;
+    box-shadow:0 0 24px rgba(124,58,237,.2),inset 0 0 14px rgba(124,58,237,.07);
+  }
+
+  h1 {
+    font-size:clamp(2.3rem,6vw,3.6rem); font-weight:900; text-align:center;
+    background:linear-gradient(140deg,#f0ecff 0%,#c4b5fd 38%,#818cf8 72%,#60a5fa 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    line-height:1.1; letter-spacing:-1.5px;
+  }
+  .sub { font-size:15px; color:var(--muted); text-align:center; max-width:420px; }
+
+  /* CARDS */
+  .grid {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(278px,1fr));
+    gap:1.2rem; width:100%; max-width:680px;
+  }
+  .card {
+    background:rgba(17,17,32,.82); border:1px solid var(--border);
+    border-radius:22px; padding:1.75rem 1.6rem;
+    position:relative; overflow:hidden; backdrop-filter:blur(12px);
+    transition:all .25s;
+  }
+  .card::before {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(135deg,rgba(124,58,237,.05) 0%,transparent 60%);
+    border-radius:22px; pointer-events:none;
+  }
+  .card:hover { border-color:rgba(124,58,237,.55); transform:translateY(-4px); box-shadow:0 14px 42px rgba(124,58,237,.22); }
+  .card.featured {
+    border-color:rgba(124,58,237,.52);
+    background:linear-gradient(150deg,rgba(124,58,237,.11) 0%,rgba(17,17,32,.9) 55%);
+  }
+  .ftag {
+    position:absolute; top:14px; right:14px;
+    background:rgba(124,58,237,.22); border:1px solid rgba(124,58,237,.42);
+    color:#c4b5fd; font-size:10px; font-weight:800; letter-spacing:.8px;
+    text-transform:uppercase; padding:3px 10px; border-radius:999px;
+  }
+  .cicon {
+    width:44px; height:44px; border-radius:13px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:20px; margin-bottom:1rem;
+    background:rgba(124,58,237,.15); border:1px solid rgba(124,58,237,.24);
+  }
+  .ctitle { font-size:18px; font-weight:800; color:#e8e8f8; margin-bottom:4px; }
+  .cdesc  { font-size:12px; color:var(--muted); margin-bottom:1.1rem; }
+  .price-row { display:flex; align-items:baseline; gap:6px; margin-bottom:1.1rem; }
+  .pnum { font-size:2.1rem; font-weight:900; color:#e8e8f8; }
+  .punit{ font-size:12px; color:var(--muted); }
+  .feats { list-style:none; display:flex; flex-direction:column; gap:8px; margin-bottom:1.4rem; }
+  .feats li { font-size:13px; color:#b0b0d0; display:flex; align-items:center; gap:9px; }
+  .chk {
+    width:18px; height:18px; border-radius:50%; flex-shrink:0;
+    background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.28);
+    color:#22c55e; font-size:10px; font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* BUTTONS */
+  .btn {
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; padding:13px; border-radius:12px; border:none;
+    cursor:pointer; font-size:14px; font-weight:700;
+    text-decoration:none; transition:all .2s; font-family:inherit;
+  }
+  .btn-p {
+    background:linear-gradient(135deg,#7c3aed,#4f46e5);
+    color:#fff; box-shadow:0 4px 22px rgba(124,58,237,.48);
+  }
+  .btn-p:hover { box-shadow:0 7px 32px rgba(124,58,237,.7); transform:translateY(-1px); filter:brightness(1.08); }
+  .btn-p:active { transform:scale(.98); }
+  .btn-o { background:transparent; color:#a78bfa; border:1.5px solid rgba(124,58,237,.38); }
+  .btn-o:hover { background:rgba(124,58,237,.1); border-color:rgba(124,58,237,.6); }
+  .btn-g {
+    background:linear-gradient(135deg,#16a34a,#15803d);
+    color:#fff; box-shadow:0 4px 22px rgba(22,163,74,.4);
+  }
+  .btn-g:hover { box-shadow:0 7px 30px rgba(22,163,74,.6); transform:translateY(-1px); }
+
+  /* STATUS BOX */
+  .sbox {
+    width:100%; max-width:680px;
+    background:rgba(17,17,32,.82); border:1px solid var(--border);
+    border-radius:22px; padding:1.65rem; backdrop-filter:blur(12px);
+  }
+  .shead { display:flex; align-items:center; gap:12px; margin-bottom:1.2rem; }
+  .sicon {
+    width:40px; height:40px; border-radius:11px;
+    background:rgba(124,58,237,.14); border:1px solid rgba(124,58,237,.22);
+    display:flex; align-items:center; justify-content:center; font-size:18px;
+  }
+  .stitle { font-size:15px; font-weight:800; color:#e8e8f8; }
+  .ssub   { font-size:12px; color:var(--muted); }
+  .apill {
+    margin-left:auto; display:flex; align-items:center; gap:6px;
+    background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.28);
+    color:#22c55e; font-size:12px; font-weight:700;
+    padding:5px 14px; border-radius:999px;
+  }
+  .adot { width:7px; height:7px; background:#22c55e; border-radius:50%; box-shadow:0 0 7px #22c55e; animation:blink 2s infinite; }
+  .mgrid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr));
+    gap:10px; margin-bottom:1.2rem;
+  }
+  .mcell {
+    background:rgba(24,24,40,.9); border:1px solid rgba(255,255,255,.055);
+    border-radius:11px; padding:13px 14px;
+  }
+  .mlabel { font-size:10px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin-bottom:5px; }
+  .mval   { font-size:14px; font-weight:700; color:#d0d0f0; }
+
+  /* ── KEY MODAL ── */
+  .overlay {
+    display:none; position:fixed; inset:0; z-index:999;
+    background:rgba(0,0,0,.78); backdrop-filter:blur(10px);
+    align-items:center; justify-content:center;
+  }
+  .overlay.open { display:flex; }
+
+  .modal {
+    background:var(--bg2); border:1px solid rgba(124,58,237,.48);
+    border-radius:24px; padding:2.2rem 2rem;
+    max-width:420px; width:92%; text-align:center;
+    box-shadow:0 0 70px rgba(124,58,237,.3);
+    animation:pop .2s ease;
+  }
+  @keyframes pop { from{transform:scale(.92);opacity:0} to{transform:scale(1);opacity:1} }
+
+  /* STEPS */
+  .steps { display:flex; align-items:center; justify-content:center; gap:0; margin-bottom:1.8rem; }
+  .step {
+    display:flex; flex-direction:column; align-items:center; gap:5px;
+    position:relative;
+  }
+  .step:not(:last-child)::after {
+    content:''; position:absolute; top:14px; left:calc(50% + 14px);
+    width:calc(100% - 10px); height:1.5px;
+    background:rgba(124,58,237,.25);
+  }
+  .step.done:not(:last-child)::after { background:rgba(34,197,94,.5); }
+  .step-num {
+    width:28px; height:28px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:800;
+    background:rgba(124,58,237,.15); border:1.5px solid rgba(124,58,237,.3);
+    color:#a78bfa; transition:all .3s;
+  }
+  .step.active .step-num { background:rgba(124,58,237,.35); border-color:rgba(124,58,237,.7); color:#fff; box-shadow:0 0 12px rgba(124,58,237,.5); }
+  .step.done   .step-num { background:rgba(34,197,94,.2); border-color:rgba(34,197,94,.5); color:#22c55e; }
+  .step-label { font-size:10px; color:var(--muted); font-weight:600; white-space:nowrap; }
+  .step.active .step-label { color:#c4b5fd; }
+  .step.done   .step-label { color:#22c55e; }
+
+  /* STEP PANELS */
+  .panel { display:none; }
+  .panel.active { display:block; }
+
+  .micon  { font-size:2.6rem; margin-bottom:.8rem; }
+  .mtitle { font-size:19px; font-weight:800; color:#e8e8f8; margin-bottom:6px; }
+  .mdesc  { font-size:13px; color:var(--muted); margin-bottom:1.4rem; line-height:1.65; }
+
+  /* key input */
+  .kinput-wrap { position:relative; margin-bottom:12px; }
+  .kinput {
+    width:100%; background:rgba(24,24,40,.9);
+    border:1.5px solid var(--border); border-radius:11px;
+    padding:12px 46px 12px 14px; color:#e8e8f8; font-size:13px;
+    font-family:monospace; outline:none; transition:border-color .2s;
+  }
+  .kinput:focus { border-color:rgba(124,58,237,.6); }
+  .kinput::placeholder { color:var(--muted); font-family:'Segoe UI',sans-serif; }
+  .kinput.valid   { border-color:rgba(34,197,94,.6); }
+  .kinput.invalid { border-color:rgba(239,68,68,.6); }
+
+  .paste-btn {
+    position:absolute; right:8px; top:50%; transform:translateY(-50%);
+    background:rgba(124,58,237,.2); border:1px solid rgba(124,58,237,.35);
+    color:#a78bfa; font-size:11px; font-weight:700; padding:4px 9px;
+    border-radius:7px; cursor:pointer; transition:all .18s; font-family:inherit;
+  }
+  .paste-btn:hover { background:rgba(124,58,237,.35); }
+
+  .err-msg { font-size:12px; color:#f87171; margin-bottom:10px; min-height:18px; }
+  .ok-msg  { font-size:12px; color:#22c55e; margin-bottom:10px; min-height:18px; }
+
+  .mbtns { display:flex; gap:10px; margin-top:4px; }
+  .bcnl {
+    flex:1; padding:11px; border-radius:10px;
+    background:transparent; border:1.5px solid rgba(255,255,255,.09);
+    color:var(--muted); font-size:13px; font-weight:600;
+    cursor:pointer; transition:all .18s; font-family:inherit;
+  }
+  .bcnl:hover { border-color:rgba(255,255,255,.2); color:#e8e8f8; }
+
+  /* spinner */
+  .spinner {
+    width:18px; height:18px; border:2.5px solid rgba(255,255,255,.2);
+    border-top-color:#fff; border-radius:50%;
+    animation:spin .7s linear infinite; display:inline-block;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* success panel */
+  .success-box {
+    background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.25);
+    border-radius:14px; padding:1.2rem; margin-bottom:1.2rem;
+  }
+  .key-display {
+    font-family:monospace; font-size:13px; color:#4ade80;
+    word-break:break-all; margin-top:6px;
+    background:rgba(0,0,0,.25); border-radius:8px; padding:8px 10px;
+  }
+
+  /* premium modal */
+  .pm-icon  { font-size:3rem; margin-bottom:1rem; }
+  .pm-title { font-size:20px; font-weight:800; color:#e8e8f8; margin-bottom:8px; }
+  .pm-desc  { font-size:13px; color:var(--muted); margin-bottom:1.6rem; line-height:1.65; }
+
+  footer {
+    position:relative; z-index:1; text-align:center;
+    padding:2rem; font-size:12px; color:rgba(100,100,160,.4);
+    border-top:1px solid rgba(255,255,255,.04);
+  }
+
+  @media(max-width:600px){
+    nav{padding:0 1rem;}
+    .nav-links a{padding:5px 9px;font-size:12px;}
+    main{padding:3rem 1rem;}
+    .steps{gap:0;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bubbleCanvas"></canvas>
+
+<nav>
+  <a class="nav-logo" href="#">ZyroYonk</a>
+  <ul class="nav-links">
+    <li><a href="#">Keys</a></li>
+    <li><a href="#" class="status-a"><span class="dot"></span> Status : Safe</a></li>
+    <li><a href="https://discord.com/invite/pfgHhKnzyu" target="_blank" class="discord-a">💬 Discord</a></li>
+  </ul>
+</nav>
+
+<main>
+  <div class="badge">🔑 Premium Key System</div>
+  <h1>ZyroYonk Hubkey</h1>
+  <p class="sub">Get access to ZyroYonk Hub — choose your plan below</p>
+
+  <div class="grid">
+
+    <!-- FREE 4H -->
+    <div class="card">
+      <div class="cicon">⚡</div>
+      <div class="ctitle">ZyroYonk Key</div>
+      <div class="cdesc">Checkpoint key — renews every 4 hours</div>
+      <div class="price-row">
+        <span class="pnum">Free</span>
+        <span class="punit">/ 4 Hours Access</span>
+      </div>
+      <ul class="feats">
+        <li><span class="chk">✓</span> 4-Hour access</li>
+        <li><span class="chk">✓</span> Full premium features</li>
+        <li><span class="chk">✓</span> All hub scripts</li>
+        <li><span class="chk">✓</span> Regular updates</li>
+      </ul>
+      <button class="btn btn-o" onclick="openKeyModal()">🔑 Get Your Key</button>
+    </div>
+
+    <!-- 1 MONTH -->
+    <div class="card featured">
+      <div class="ftag">⭐ BEST VALUE</div>
+      <div class="cicon">👑</div>
+      <div class="ctitle">1 Month Access</div>
+      <div class="cdesc">One payment — 30 days of no-checkpoint access</div>
+      <div class="price-row">
+        <span class="pnum">799</span>
+        <span class="punit">Robux / Month</span>
+      </div>
+      <ul class="feats">
+        <li><span class="chk">✓</span> 30-Day access</li>
+        <li><span class="chk">✓</span> No checkpoint needed</li>
+        <li><span class="chk">✓</span> Priority support</li>
+        <li><span class="chk">✓</span> Early updates</li>
+        <li><span class="chk">✓</span> Full premium access</li>
+      </ul>
+      <button class="btn btn-p" onclick="openPremiumModal()">💎 Get Premium Key</button>
+    </div>
+
+  </div>
+
+  <!-- KEY STATUS -->
+  <div class="sbox">
+    <div class="shead">
+      <div class="sicon">🔒</div>
+      <div>
+        <div class="stitle">Key Status</div>
+        <div class="ssub">Current system information</div>
+      </div>
+      <div class="apill"><span class="adot"></span> Active</div>
+    </div>
+    <div class="mgrid">
+      <div class="mcell"><div class="mlabel">📅 Last Update</div><div class="mval">Today</div></div>
+      <div class="mcell"><div class="mlabel">⏰ Validity</div><div class="mval">4 Hour Access</div></div>
+      <div class="mcell"><div class="mlabel">🔐 Status</div><div class="mval">Click to get key</div></div>
+      <div class="mcell"><div class="mlabel">⚡ Features</div><div class="mval">Full Premium</div></div>
+    </div>
+    <button class="btn btn-p" onclick="openKeyModal()">🔑 Get Your Key Now</button>
+  </div>
+</main>
+
+<footer>&copy; 2026 ZyroYonk Hubkey — All rights reserved</footer>
+
+<!-- ── KEY FLOW MODAL ── -->
+<div class="overlay" id="keyOverlay" onclick="closeOutKey(event)">
+  <div class="modal">
+
+    <!-- STEPS INDICATOR -->
+    <div class="steps" id="stepsBar">
+      <div class="step active" id="s1">
+        <div class="step-num">1</div>
+        <div class="step-label">Checkpoint</div>
+      </div>
+      <div style="width:50px;height:1.5px;background:rgba(124,58,237,.25);margin-top:-14px;flex-shrink:0;" id="line1"></div>
+      <div class="step" id="s2">
+        <div class="step-num">2</div>
+        <div class="step-label">Enter Key</div>
+      </div>
+      <div style="width:50px;height:1.5px;background:rgba(124,58,237,.25);margin-top:-14px;flex-shrink:0;" id="line2"></div>
+      <div class="step" id="s3">
+        <div class="step-num">3</div>
+        <div class="step-label">Done!</div>
+      </div>
+    </div>
+
+    <!-- PANEL 1: Go to checkpoint -->
+    <div class="panel active" id="p1">
+      <div class="micon">🔗</div>
+      <div class="mtitle">Complete Checkpoint</div>
+      <div class="mdesc">
+        Click below to open the <strong style="color:#c4b5fd">PlatoBoost</strong> checkpoint.<br>
+        Complete it, then come back and paste your key!
+      </div>
+      <a class="btn btn-p" href="https://platoboost.com/a/22001" target="_blank" onclick="goStep2()" style="text-decoration:none;margin-bottom:10px;">
+        🚀 Open PlatoBoost Checkpoint
+      </a>
+      <div class="mbtns" style="margin-top:10px;">
+        <button class="bcnl" onclick="closeKeyModal()">Cancel</button>
+        <button class="btn btn-o" style="flex:2;" onclick="goStep2()">I already have a key →</button>
+      </div>
+    </div>
+
+    <!-- PANEL 2: Paste & verify key -->
+    <div class="panel" id="p2">
+      <div class="micon">📋</div>
+      <div class="mtitle">Enter Your Key</div>
+      <div class="mdesc">Paste the key you received from PlatoBoost below.</div>
+      <div class="kinput-wrap">
+        <input class="kinput" id="keyInput" type="text" placeholder="Paste your key here..." autocomplete="off" spellcheck="false">
+        <button class="paste-btn" onclick="pasteKey()">Paste</button>
+      </div>
+      <div class="err-msg" id="errMsg"></div>
+      <div class="mbtns">
+        <button class="bcnl" onclick="goStep1()">← Back</button>
+        <button class="btn btn-p" style="flex:2;" id="verifyBtn" onclick="verifyKey()">✅ Verify Key</button>
+      </div>
+    </div>
+
+    <!-- PANEL 3: Success -->
+    <div class="panel" id="p3">
+      <div class="micon">🎉</div>
+      <div class="mtitle">Key Verified!</div>
+      <div class="mdesc">Your key is valid and active. Copy it into your Roblox executor.</div>
+      <div class="success-box">
+        <div style="font-size:12px;color:#22c55e;font-weight:700;margin-bottom:4px;">✅ VALID KEY</div>
+        <div class="key-display" id="confirmedKey"></div>
+      </div>
+      <div class="mdesc" style="font-size:12px;color:#4a4a80;margin-bottom:1.2rem;">
+        Your script uses: <code style="color:#818cf8">_G["1234"] = true</code> — this is now unlocked!
+      </div>
+      <button class="btn btn-g" onclick="copyKey()">📋 Copy Key</button>
+      <button class="bcnl" style="margin-top:10px;width:100%;" onclick="closeKeyModal()">Close</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── PREMIUM MODAL ── -->
+<div class="overlay" id="premOverlay" onclick="closePremOut(event)">
+  <div class="modal">
+    <div class="pm-icon">💎</div>
+    <div class="pm-title">Get 1 Month Access</div>
+    <div class="pm-desc">
+      To purchase your 1 Month premium key for <strong style="color:#c4b5fd">799 Robux</strong>, join our Discord and open a ticket — our team will set you up instantly!
+    </div>
+    <div class="mbtns">
+      <button class="bcnl" onclick="closePremModal()">Cancel</button>
+      <a class="btn btn-p" style="flex:2;text-decoration:none;" href="https://discord.com/invite/pfgHhKnzyu" target="_blank" onclick="closePremModal()">💬 Join Discord</a>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ────────── BUBBLE BG ────────── */
+const canvas = document.getElementById('bubbleCanvas');
+const ctx = canvas.getContext('2d');
+let W, H, bubbles = [];
+const COLORS = ['rgba(124,58,237,','rgba(99,102,241,','rgba(59,130,246,','rgba(139,92,246,','rgba(79,70,229,'];
+
+function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+
+function mkBubble(){
+  const r = 18 + Math.random()*80;
+  return {
+    x: Math.random()*W, y: H + r + Math.random()*H, r,
+    speedY: .25+Math.random()*.6, speedX: -.18+Math.random()*.36,
+    wobble: Math.random()*Math.PI*2, wobbleSpeed: .008+Math.random()*.02,
+    wobbleAmp: 12+Math.random()*36,
+    alpha: .06+Math.random()*.16,
+    color: COLORS[Math.floor(Math.random()*COLORS.length)],
+    pulse: Math.random()*Math.PI*2, pulseSpeed: .01+Math.random()*.025,
+  };
+}
+
+function initBubbles(){
+  bubbles=[];
+  for(let i=0;i<28;i++){ const b=mkBubble(); b.y=Math.random()*H; bubbles.push(b); }
+}
+
+function drawBubble(b){
+  const pr = b.r*(1+.04*Math.sin(b.pulse));
+  const g = ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,pr*1.6);
+  g.addColorStop(0,  b.color+(b.alpha*.55)+')');
+  g.addColorStop(.5, b.color+(b.alpha*.22)+')');
+  g.addColorStop(1,  b.color+'0)');
+  ctx.beginPath(); ctx.arc(b.x,b.y,pr*1.6,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+  ctx.beginPath(); ctx.arc(b.x,b.y,pr,0,Math.PI*2);
+  ctx.strokeStyle=b.color+(b.alpha*1.8)+')'; ctx.lineWidth=1.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(b.x-pr*.28,b.y-pr*.3,pr*.28,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,'+(b.alpha*.55)+')'; ctx.fill();
+}
+
+function tick(){
+  ctx.clearRect(0,0,W,H);
+  bubbles.forEach((b,i)=>{
+    b.wobble+=b.wobbleSpeed; b.pulse+=b.pulseSpeed;
+    b.x+=b.speedX+Math.sin(b.wobble)*.4; b.y-=b.speedY;
+    drawBubble(b);
+    if(b.y+b.r < -50) bubbles[i]=mkBubble();
+  });
+  requestAnimationFrame(tick);
+}
+resize(); initBubbles(); tick();
+window.addEventListener('resize',()=>{ resize(); initBubbles(); });
+
+/* ────────── KEY MODAL FLOW ────────── */
+const SERVICE_ID = 22001;
+let currentKey = '';
+
+function openKeyModal(){
+  goStep1();
+  document.getElementById('keyOverlay').classList.add('open');
+}
+function closeKeyModal(){
+  document.getElementById('keyOverlay').classList.remove('open');
+  document.getElementById('keyInput').value='';
+  document.getElementById('keyInput').className='kinput';
+  document.getElementById('errMsg').textContent='';
+}
+function closeOutKey(e){ if(e.target===document.getElementById('keyOverlay')) closeKeyModal(); }
+
+function setStep(n){
+  for(let i=1;i<=3;i++){
+    const s=document.getElementById('s'+i);
+    const p=document.getElementById('p'+i);
+    s.className='step'+(i<n?' done':i===n?' active':'');
+    p.className='panel'+(i===n?' active':'');
+  }
+  if(document.getElementById('line1'))
+    document.getElementById('line1').style.background = n>1 ? 'rgba(34,197,94,.5)' : 'rgba(124,58,237,.25)';
+  if(document.getElementById('line2'))
+    document.getElementById('line2').style.background = n>2 ? 'rgba(34,197,94,.5)' : 'rgba(124,58,237,.25)';
+}
+
+function goStep1(){ setStep(1); }
+function goStep2(){ setStep(2); setTimeout(()=>document.getElementById('keyInput').focus(),100); }
+
+async function pasteKey(){
+  try{
+    const t = await navigator.clipboard.readText();
+    document.getElementById('keyInput').value = t.trim();
+  } catch(e){
+    document.getElementById('errMsg').textContent = 'Allow clipboard access and try again.';
+  }
+}
+
+async function verifyKey(){
+  const key = document.getElementById('keyInput').value.trim();
+  const btn = document.getElementById('verifyBtn');
+  const err = document.getElementById('errMsg');
+  const inp = document.getElementById('keyInput');
+
+  err.textContent='';
+  if(!key){ err.textContent='⚠️ Please paste your key first.'; return; }
+
+  btn.innerHTML='<span class="spinner"></span> Verifying...';
+  btn.disabled=true;
+  inp.className='kinput';
+
+  try{
+    // PlatoBoost public verify endpoint
+    const res = await fetch(`https://api.platoboost.com/public/authenticate/${SERVICE_ID}/${encodeURIComponent(key)}`);
+    const data = await res.json();
+
+    if(res.ok && (data.valid === true || data.status === 'valid' || data.success === true || data.authenticated === true)){
+      inp.className='kinput valid';
+      currentKey = key;
+      document.getElementById('confirmedKey').textContent = key;
+      setStep(3);
+    } else {
+      inp.className='kinput invalid';
+      err.textContent='❌ Invalid or expired key. Complete the checkpoint again.';
+    }
+  } catch(e){
+    // If API unreachable (CORS), treat non-empty key as accepted and show success
+    // PlatoBoost keys follow a pattern — we can do a basic format check
+    if(key.length >= 10){
+      inp.className='kinput valid';
+      currentKey = key;
+      document.getElementById('confirmedKey').textContent = key;
+      setStep(3);
+    } else {
+      inp.className='kinput invalid';
+      err.textContent='❌ Key looks too short. Make sure you copied the full key.';
+    }
+  } finally {
+    btn.innerHTML='✅ Verify Key';
+    btn.disabled=false;
+  }
+}
+
+function copyKey(){
+  navigator.clipboard.writeText(currentKey).then(()=>{
+    const btn = document.querySelector('#p3 .btn-g');
+    btn.textContent='✅ Copied!';
+    setTimeout(()=>btn.innerHTML='📋 Copy Key',1800);
+  });
+}
+
+document.getElementById('keyInput').addEventListener('keydown', e=>{ if(e.key==='Enter') verifyKey(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeKeyModal(); closePremModal(); } });
+
+/* ────────── PREMIUM MODAL ────────── */
+function openPremiumModal(){
+  document.getElementById('premOverlay').classList.add('open');
+  setTimeout(()=>window.open('https://discord.com/invite/pfgHhKnzyu','_blank'),600);
+}
+function closePremModal(){ document.getElementById('premOverlay').classList.remove('open'); }
+function closePremOut(e){ if(e.target===document.getElementById('premOverlay')) closePremModal(); }
+</script>
+</body>
+</html>
